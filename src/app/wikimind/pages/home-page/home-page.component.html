@@ -1,0 +1,296 @@
+<!-- Layout general en tres columnas: logo | búsqueda | panel lateral -->
+<div class="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 text-gray-800 grid grid-rows-[auto_1fr]">
+  <!-- Header (Logo | Buscador | espacio vacío) -->
+  <header class="grid [grid-template-columns:15%_60%_25%] items-center px-6 py-4 border-b border-slate-200 bg-white/80 shadow-sm">
+    <!-- Logo -->
+    <div class="flex justify-center">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
+          <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+          </svg>
+        </div>
+        <span class="text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">WikiMind</span>
+      </div>
+    </div>
+    
+    <!-- Buscador centrado -->
+    <div class="flex justify-center">
+      <div class="relative w-full max-w-xl flex items-center">
+        <input
+          type="text"
+          [(ngModel)]="textoBusqueda"
+          (input)="buscar(textoBusqueda)"
+          placeholder="Buscar conocimiento..."
+          class="w-full pl-12 pr-4 py-3 border border-gray-200 rounded-l-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white/90 transition-all duration-200"
+        />
+        <button
+          class="px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-semibold rounded-r-xl transition-all duration-200 shadow-sm hover:shadow-md"
+          (click)="buscar(textoBusqueda)">
+          Buscar
+        </button>
+        <!-- Ícono lupa -->
+        <svg class="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+        
+        <!-- Dropdown sugerencias -->
+        <div *ngIf="cargando || recursos.length > 0 || error"
+          class="absolute z-50 top-full left-0 w-full bg-white/95 border-gray-200 mt-2 rounded-xl shadow-lg max-h-64 overflow-y-auto">
+          <div *ngIf="cargando" class="z-0 flex items-center px-4 py-3 text-sm text-blue-600">
+            <svg class="animate-spin h-4 w-4 mr-3 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+            </svg>
+            Buscando recursos...
+          </div>
+          <ul *ngIf="!cargando && recursos.length > 0" class="text-sm divide-y divide-gray-100">
+            <li *ngFor="let recurso of recursos"
+                (click)="seleccionar(recurso.recurso.value, recurso.label.value)"
+                class="px-4 py-3 hover:bg-blue-50 cursor-pointer transition-colors duration-150 first:rounded-t-xl last:rounded-b-xl">
+              <div class="font-medium text-gray-900">{{ recurso.label.value }}</div>
+              <div class="text-xs text-gray-500">({{ obtenerIdDesdeUri(recurso.recurso.value) }})</div>
+            </li>
+          </ul>
+          <div *ngIf="error" class="text-red-600 px-4 py-3 text-sm bg-red-50 rounded-xl m-2">
+            {{ error }}
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Columna vacía derecha -->
+    <div></div>
+  </header>
+
+  <!-- Cuerpo: Sidebar | Contenido Central | Propiedades -->
+  <main class="grid [grid-template-columns:15%_60%_25%] gap-0 h-full">
+    <!-- Sidebar izquierdo -->
+    <aside class="bg-white/60 backdrop-blur-sm border-r border-slate-200 p-6 h-full">
+      <h2 class="text-sm font-semibold text-slate-600 mb-4 flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+        </svg>
+        Categorías
+      </h2>
+      <nav class="space-y-3 text-sm text-slate-700">
+        <div class="flex items-center gap-3 hover:text-blue-600 cursor-pointer p-2 rounded-lg hover:bg-blue-50 transition-all duration-150">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path d="M5 13l4 4L19 7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>Conceptos</span>
+        </div>
+        <div class="flex items-center gap-3 hover:text-blue-600 cursor-pointer p-2 rounded-lg hover:bg-blue-50 transition-all duration-150">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path d="M5 13l4 4L19 7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>Relaciones</span>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- Contenido Central MEJORADO CON CARDS -->
+    <section class="bg-gradient-to-br from-white/40 to-blue-50/40 backdrop-blur-sm overflow-y-auto p-6">
+      
+      <!-- CARD DE CONTENIDO PRINCIPAL -->
+      <div *ngIf="resumenHtml" class="space-y-6">
+        
+        <!-- Card del Título Principal -->
+        <div class="bg-gradient-to-br from-white to-blue-50/50 rounded-2xl shadow-xl border border-white/50 backdrop-blur-sm overflow-hidden">
+          <div class="bg-gradient-to-r from-blue-600/10 to-purple-600/10 p-6 border-b border-blue-100">
+            <div class="flex items-center gap-4">
+              <div class="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
+                <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <div>
+                <h1 class="text-4xl font-bold bg-gradient-to-r from-blue-700 to-purple-700 bg-clip-text text-transparent">
+                  {{ textoBusqueda }}
+                </h1>
+                <p class="text-sm text-gray-600 mt-1">Recurso de conocimiento</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card de Imagen (si existe) -->
+        <div *ngIf="imagenRecurso" class="bg-gradient-to-br from-white to-gray-50/50 rounded-2xl shadow-xl border border-white/50 backdrop-blur-sm overflow-hidden">
+          <div class="p-6">
+            <div class="flex items-center gap-2 mb-4">
+              <svg class="w-5 h-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              <h3 class="text-lg font-semibold text-gray-800">Imagen representativa</h3>
+            </div>
+            <div class="flex justify-center group mx-auto">
+  <img [src]="imagenRecurso" 
+       alt="Imagen del recurso" 
+       class="max-h-80 object-cover rounded-xl shadow-lg transition-transform duration-300 group-hover:scale-[1.02]">
+  <div class="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+</div>
+          </div>
+        </div>
+
+        <!-- Card del Contenido/Resumen -->
+        <div class="mb-6 bg-gradient-to-br from-white to-gray-50/50 rounded-2xl shadow-xl border border-white/50 backdrop-blur-sm overflow-hidden">
+          <div class="bg-gradient-to-r from-green-600/10 to-blue-600/10 p-4 border-b border-green-100">
+            <div class="flex items-center gap-2">
+              <svg class="w-5 h-5 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <h3 class="text-lg font-semibold text-gray-800">Información detallada</h3>
+            </div>
+          </div>
+          <div class="p-6">
+            <div [innerHTML]="resumenHtml" class="prose prose-slate max-w-none prose-headings:text-gray-800 prose-links:text-blue-600 prose-links:no-underline hover:prose-links:underline"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MENSAJE DE BIENVENIDA (solo cuando no hay resumen) -->
+      <div *ngIf="!resumenHtml" class="text-center mb-8">
+        <div class="bg-gradient-to-br from-white to-blue-50/50 rounded-2xl shadow-xl border border-white/50 backdrop-blur-sm p-8">
+          <div class="w-20 h-20 mx-auto bg-gradient-to-br from-blue-100 to-purple-100 rounded-2xl flex items-center justify-center mb-6 shadow-lg">
+            <svg class="w-10 h-10 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+            </svg>
+          </div>
+          <h2 class="text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent mb-3">
+            Explora el conocimiento con WikiMind
+          </h2>
+          <p class="text-gray-600 text-lg mb-2">Visualiza conexiones entre conceptos educativos</p>
+          <p class="text-sm text-gray-500">Utiliza el buscador para comenzar tu exploración</p>
+        </div>
+      </div>
+
+      <!-- CARD DEL GRAFO (SIEMPRE VISIBLE) -->
+      <div class="bg-gradient-to-br from-white to-purple-50/50 rounded-2xl shadow-xl border border-white/50 backdrop-blur-sm overflow-hidden">
+        <!-- Header del grafo -->
+        <div class="bg-gradient-to-r from-purple-600/10 to-blue-600/10 p-4 border-b border-purple-100">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <svg class="w-5 h-5 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+              <h3 class="text-lg font-semibold text-gray-800">Grafo de conocimiento</h3>
+            </div>
+            <div class="flex items-center gap-2 text-sm text-gray-600">
+              <div class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+              <span>Activo</span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Contenido del grafo -->
+        <div class="p-6">
+          <div class="relative">
+            <div #graphContainer 
+                 class="w-full h-[500px] bg-gradient-to-br from-white to-gray-50 rounded-xl shadow-inner border border-gray-200/50 overflow-hidden relative">
+              
+              <!-- Patrón de fondo mejorado -->
+              <div class="absolute inset-0 opacity-5">
+                <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+                  <defs>
+                    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#6366f1" stroke-width="1"/>
+                    </pattern>
+                  </defs>
+                  <rect width="100%" height="100%" fill="url(#grid)" />
+                </svg>
+              </div>
+              
+              <!-- Indicador por defecto mejorado -->
+              <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <div class="text-center">
+                  <div class="w-16 h-16 mx-auto bg-gradient-to-br from-purple-100 to-blue-100 rounded-full flex items-center justify-center mb-4 shadow-lg">
+                    <svg class="w-8 h-8 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                    </svg>
+                  </div>
+                  <p class="text-gray-600 font-medium">El grafo se poblará con tus búsquedas</p>
+                  <p class="text-sm text-gray-500 mt-1">Conexiones visuales entre conceptos</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Footer del grafo con botón -->
+        <div class="bg-gradient-to-r from-gray-50 to-purple-50/50 p-4 border-t border-gray-100">
+          <div class="flex justify-center">
+            <button 
+              class="bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white px-6 py-2 rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all duration-200 flex items-center gap-2"
+              (click)="alternarPropiedades()">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              {{ mostrarSoloEducativas ? 'Mostrar todas las propiedades' : 'Mostrar resumen' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel derecho: propiedades -->
+    <aside class="bg-white/60 backdrop-blur-sm border-l border-slate-200 p-6 h-full space-y-6">
+      <ng-container *ngIf="uriSeleccionado; else mensajeInicial">
+        <div class="space-y-4">
+          <div class="bg-blue-50 rounded-xl p-4 border border-blue-200">
+            <h3 class="text-blue-700 font-semibold text-sm mb-2 flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+              </svg>
+              Recurso seleccionado
+            </h3>
+            <input type="text" [value]="uriSeleccionado" 
+                   class="w-full text-xs bg-white border border-blue-200 rounded-lg px-3 py-2 font-mono" readonly />
+          </div>
+          
+          <div *ngIf="todasLasPropiedades.length > 0" class="bg-green-50 rounded-xl p-4 border border-green-200">
+            <h3 class="text-green-700 font-semibold text-sm mb-3 flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+              </svg>
+              Propiedades obtenidas
+            </h3>
+            <div class="max-h-40 overflow-y-auto pr-2 space-y-2">
+              <div *ngFor="let prop of todasLasPropiedades" 
+                   class="bg-white rounded-lg p-2 border border-green-200 text-xs">
+                <div class="font-semibold text-green-800">{{ prop.propiedadLabel || prop.propiedad }}</div>
+                <div class="text-gray-600 mt-1">{{ prop.valorLabel || prop.valor }}</div>
+              </div>
+            </div>
+          </div>
+          
+          <div *ngIf="educativas.length > 0" class="bg-purple-50 rounded-xl p-4 border border-purple-200">
+            <h3 class="text-purple-700 font-semibold text-sm mb-3 flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+              </svg>
+              Propiedades seleccionadas por IA
+            </h3>
+            <div class="flex flex-wrap gap-2">
+              <span *ngFor="let prop of educativas" 
+                    class="bg-gradient-to-r from-purple-100 to-purple-200 text-purple-800 text-xs font-semibold px-3 py-1 rounded-full border border-purple-300">
+                {{ prop.label }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+      
+      <ng-template #mensajeInicial>
+        <div class="text-center py-8">
+          <div class="w-12 h-12 mx-auto bg-gradient-to-br from-gray-100 to-gray-200 rounded-xl flex items-center justify-center mb-4">
+            <svg class="w-6 h-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+          <p class="text-sm text-slate-500 mb-2">Busca un recurso para empezar</p>
+          <p class="text-xs text-slate-400">Las propiedades aparecerán aquí</p>
+        </div>
+      </ng-template>
+    </aside>
+  </main>
+</div>
